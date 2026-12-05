@@ -3,7 +3,7 @@ from telegram.ext import ApplicationBuilder, CallbackQueryHandler, CommandHandle
 
 from gpt import ChatGptService
 from util import (load_message, send_text, send_image, show_main_menu,
-                  default_callback_handler, load_prompt)
+                  default_callback_handler, load_prompt, send_text_buttons)
 import creds
 
 
@@ -28,7 +28,18 @@ async def random(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     prompt = load_prompt('random')
     answer = await chat_gpt.send_question(prompt, 'Дай мені цікавий факт')
-    await send_text(update, context, answer)
+    await send_text_buttons(update, context, answer, {
+        'random_end': 'Закінчити',
+        'random_more': "Хочу ще факт"
+    })
+
+async def random_buttons_query_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not update.callback_query:
+        return
+    if update.callback_query.data == 'random_end':
+        await start(update, context)
+    if update.callback_query.data == 'random_more':
+        await random(update, context)
 
 chat_gpt = ChatGptService(creds.ChatGPT_TOKEN)
 app = ApplicationBuilder().token(creds.BOT_TOKEN).build()
@@ -37,7 +48,7 @@ app = ApplicationBuilder().token(creds.BOT_TOKEN).build()
 # app.add_handler(CommandHandler('command', handler_func))
 
 # Зареєструвати обробник колбеку можна так:
-# app.add_handler(CallbackQueryHandler(app_button, pattern='^app_.*'))
+app.add_handler(CallbackQueryHandler(random_buttons_query_handler, pattern='^random_.*'))
 app.add_handler(CommandHandler('start', start))
 app.add_handler(CommandHandler('random', random))
 app.run_polling()
